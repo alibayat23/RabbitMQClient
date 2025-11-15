@@ -1,0 +1,71 @@
+using System;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using MQTTnet;
+using MQTTnet.Client;
+
+class Program
+{
+    static async Task Main()
+    {
+        var factory = new MqttFactory();
+        var client = factory.CreateMqttClient();
+
+        var options = new MqttClientOptions
+        {
+            ClientId = "sensor-publisher",
+            Credentials = new MqttClientCredentials("admin", Encoding.UTF8.GetBytes("1qaz2wsx")),
+            ChannelOptions = new MqttClientWebSocketOptions
+            {
+                Uri = "wss://mqtt-ws.art-collection.top/ws",
+                TlsOptions = new MqttClientTlsOptions
+                {
+                    UseTls = true,
+                    IgnoreCertificateChainErrors = true,
+                    IgnoreCertificateRevocationErrors = true
+                }
+            }
+        };
+
+        await client.ConnectAsync(options);
+        Console.WriteLine("Connected. Publishing SensorData every second...");
+
+        var rand = new Random();
+
+        while (true)
+        {
+            var data = new
+            {
+                deviceId = "device-001",
+                timestamp = DateTime.UtcNow,
+                temperature = Math.Round(20 + rand.NextDouble() * 10, 2),
+                humidity = Math.Round(40 + rand.NextDouble() * 20, 2)
+            };
+
+            string payload = JsonSerializer.Serialize(data);
+
+            var message = new MqttApplicationMessageBuilder()
+                .WithTopic("SensorData")
+                .WithPayload(payload)
+                .Build();
+
+            await client.PublishAsync(message);
+            Console.WriteLine($"Published: {payload}");
+
+            await Task.Delay(1000);
+        }
+    }
+}
+
+
+update the app to 
+
+1.
+
+a. subscrite to SensorData topic and print mqtt messages posted to that, instead of sending message to topic.
+
+b. make colorfull console output with emojies and complete app events and errors log
+
+
